@@ -7,13 +7,16 @@ import static com.bensler.taggy.ui.Icons.EDIT_13;
 import static com.bensler.taggy.ui.Icons.EDIT_30;
 import static com.bensler.taggy.ui.Icons.EXPORT_FOLDER_13;
 import static com.bensler.taggy.ui.Icons.EXPORT_FOLDER_30;
+import static com.bensler.taggy.ui.Icons.IMAGES_48;
 import static com.bensler.taggy.ui.Icons.IMAGE_13;
 import static com.bensler.taggy.ui.Icons.IMAGE_48;
 import static com.bensler.taggy.ui.Icons.PLUS_10;
 import static com.bensler.taggy.ui.Icons.SLIDESHOW_13;
 import static com.bensler.taggy.ui.Icons.SLIDESHOW_48;
+import static com.bensler.taggy.ui.Icons.TAGS_36;
 import static com.bensler.taggy.ui.Icons.TAG_SIMPLE_13;
 import static com.bensler.taggy.ui.Icons.X_10;
+import static com.bensler.taggy.ui.Icons.X_20;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,7 +45,8 @@ import com.bensler.taggy.persist.Photo;
 
 public class ImagesUiController {
 
-  private static final OverlayIcon EXPORT_ICON_48 = new OverlayIcon(IMAGE_48, new Overlay(EXPORT_FOLDER_30, SE));
+  public static final OverlayIcon EXPORT_ICON_48 = new OverlayIcon(IMAGE_48, new Overlay(EXPORT_FOLDER_30, SE));
+  public static final OverlayIcon REMOVE_TAGS_48 = new OverlayIcon(IMAGES_48, new Overlay(TAGS_36, SE), new Overlay(X_20, SE));
 
   private final BlobController blobCtrl_;
   private final JComponent dialogParentComp_;
@@ -51,6 +55,7 @@ public class ImagesUiController {
   private final UiAction slideshowAction_;
   private final UiAction editImageTagsAction_;
   private final UiAction addImagesTagsAction_;
+  private final ActionGroup removeImagesTagsAction_;
   private final UiAction exportImageAction_;
   private final UiAction deleteImageAction_;
   private final ActionGroup editImageActions_;
@@ -72,6 +77,9 @@ public class ImagesUiController {
       new ActionAppearance(new OverlayIcon(TAG_SIMPLE_13, new Overlay(PLUS_10, SE)), AddImagesTagsDialog.ICON, "Add Image Tags", "Add Tags to several Images at once"),
       FilteredAction.many(Photo.class, atLeastOneFilter(), this::addTags)
     );
+    removeImagesTagsAction_ = new ActionGroup(
+      new ActionAppearance(new OverlayIcon(TAG_SIMPLE_13, new Overlay(X_10, SE)), REMOVE_TAGS_48, "Remove Image Tags", "Remove Tags from several Images at once")
+    );
     exportImageAction_ = new UiAction(
       new ActionAppearance(EXPORT_FOLDER_13, EXPORT_ICON_48, "Export Image", "Export Image to local filesystem"),
 
@@ -83,7 +91,8 @@ public class ImagesUiController {
     );
     tagsActions_ = new ActionGroup(
       editImageTagsAction_,
-      addImagesTagsAction_
+      addImagesTagsAction_,
+      removeImagesTagsAction_
     );
     editImageActions_ = new ActionGroup(
       new ActionAppearance(
