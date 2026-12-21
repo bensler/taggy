@@ -24,28 +24,85 @@ public class DbAccess {
 
   private final Map<EntityReference<?>, Entity<?>> entityCache_;
   private final Map<Class<?>, DbMapper<?>> mapper_;
+  private final Map<Class<?>, EntityType<?>> entityTypes_;
+  private final Set<Class<?>> caching_;
   private final Connection connection_;
+  private final DbSetup dbSetup_;
 
   public DbAccess(Connection connection) throws SQLException {
     (connection_ = connection).setAutoCommit(false);
     entityCache_ = new HashMap<>();
     mapper_ = new HashMap<>();
+    entityTypes_ = new HashMap<>();
+    caching_ = new HashSet<>();
+    dbSetup_ = new DbSetup(this);
     INSTANCE.set(this);
   }
 
-  public <M extends DbMapper<?>> M registerMapper(M mapper) {
+  public DbSetup getDbSetup() {
+    return dbSetup_;
+  }
+
+  public <M extends DbMapper<?>> M registerMapper(M mapper, boolean caching) {
     final Class<?> entityClass = mapper.getEntityClass();
 
     if (mapper_.containsKey(entityClass)) {
       throw new IllegalArgumentException();
     } else {
       mapper_.put(entityClass, mapper);
+      entityTypes_.put(entityClass, mapper.getEntityType());
+      if (caching) {
+        caching_.add(entityClass);
+      }
       return mapper;
     }
   }
 
-  public <E extends Entity<E>> List<E> loadAll(Class<E> clazz) {
-    return loadEntities(clazz, List.of());
+  public <E extends Entity<E>> List<E> loadAll(Class<E> entityClass) {
+    final DbMapper<?> mapper = mapper_.get(entityClass);
+
+    try {
+      return dbSetup_.loadAllEntities(entityTypes_.get(entityClass)).stream()
+        .map(mapper::loadEntity)
+        .map(entityClass::cast)
+        .map(forEachMapper(this::addToCache))
+        .toList();
+    } catch (SQLException sqle) {
+      // TODO
+      throw new RuntimeException(sqle);
+    }
+  }
+
+  private <E extends Entity<E>> List<E> loadEntities(Class<E> entityClass, List<Integer> refs) {
+    final DbMapper<?> mapper = mapper_.get(entityClass);
+
+    try {
+      return dbSetup_.loadAllEntities(refs).stream()
+        .map(mapper::loadEntity)
+        .map(entityClass::cast)
+        .map(forEachMapper(this::addToCache))
+        .toList();
+    } catch (SQLException sqle) {
+      throw new RuntimeException(sqle);
+    }
+  }
+
+  Map<EntityReference<?>, ?> loadEntities(Collection<EntityReference<?>> refs) {
+    try {
+      final Map<EntityReference<?>, Object> result = new HashMap<>();
+
+      dbSetup_.loadAllEntities(refs.stream().map(EntityReference::getId).toList()).stream()
+        .forEach(properties -> instantiateEntity(properties, result));
+      return result;
+    } catch (SQLException sqle) {
+      throw new RuntimeException(sqle);
+    }
+  }
+
+  private void instantiateEntity(EntityToLoad properties, Map<EntityReference<?>, Object> target) {
+    final Entity<?> entity = mapper_.get(properties.getType().getEntityClass()).loadEntity(properties);
+
+    target.put(new EntityReference(entity), entity);
   }
 
   public void deleteNoTxn(Entity<?> entity) throws SQLException {
@@ -88,14 +145,9 @@ public class DbAccess {
   }
 
   private <E extends Entity<E>> void addToCache(E entity) {
-    entityCache_.put(new EntityReference<>(entity), entity);
-  }
-
-  private <E extends Entity<E>> List<E> loadEntities(Class<E> entityClass, List<Integer> refs) {
-    return mapper_.get(entityClass).loadAllEntities(refs).stream()
-    .map(entityClass::cast)
-    .map(forEachMapper(this::addToCache))
-    .toList();
+    if (caching_.contains(entity.getEntityClass())) {
+      entityCache_.put(new EntityReference<>(entity), entity);
+    }
   }
 
   public <E extends Entity<E>> E load(EntityReference<E> reference) {
@@ -128,7 +180,7 @@ public class DbAccess {
   ) {
     if (!references.isEmpty()) {
       collector.addAll(loadEntities(
-        references.iterator().next().getEntityClass(),
+        references.iterator().next().getEntityClass(), // TODO take entityClass as argument
         references.stream().map(EntityReference::getId).toList()
       ));
     }

@@ -3,7 +3,6 @@ package com.bensler.taggy.persist.base;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Collection;
-import java.util.List;
 
 import com.bensler.decaf.util.entity.Entity;
 import com.bensler.decaf.util.entity.EntityReference;
@@ -25,19 +24,21 @@ public abstract class DbMapper<E extends Entity<E>> {
   }
 
   protected final Class<E> entityClass_;
+  protected final EntityType<E> entityType_;
   protected final DbAccess db_;
   protected final DbSetup dbSetup_;
 
   protected DbMapper(
-    Class<E> entityClass, DbAccess db, DbSetup dbSetup, EntityType<?> entityType
+    Class<E> entityClass, DbAccess db, DbSetup dbSetup, EntityType<E> entityType
   ) {
     entityClass_= entityClass;
+    entityType_= entityType;
     db_ = db;
     dbSetup_ = dbSetup;
-    dbSetup_.registerEntityType(db, entityType);
+    dbSetup_.registerEntityType(entityType);
   }
 
-  public abstract List<E> loadAllEntities(List<Integer> ids);
+  public abstract E loadEntity(EntityToLoad properties);
 
   protected abstract Integer persist(E entity, Scope scope);
 
@@ -49,12 +50,12 @@ public abstract class DbMapper<E extends Entity<E>> {
     return persist(entity, Scope.FULL);
   }
 
-  public E loadOne(Integer id) {
-    return loadAllEntities(List.of(id)).get(0);
-  }
-
   public final Class<E> getEntityClass() {
     return entityClass_;
+  }
+
+  public final EntityType<E> getEntityType() {
+    return entityType_;
   }
 
   public Integer persist(EntityToStore entity, Scope scope) {

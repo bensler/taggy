@@ -69,7 +69,6 @@ public class App {
   private final BlobController blobCtrl_;
   private final TagsUiController tagCtrl_;
   private final DbAccess dbAccess_;
-  private final DbSetup dbSetup_;
   private final ImportController importCtrl_;
   private final Thumbnailer thumbnailer_;
   private final ResizeThread resizeThread_;
@@ -87,12 +86,11 @@ public class App {
     db_ = new SqliteDbConnector(dataDir, "taggy.sqlite.db");
     db_.performFlywayMigration();
     dbAccess_ = new DbAccess(db_.getConnection());
-    dbSetup_ = new DbSetup(dbAccess_);
-    final DbMapper<Tag> tagDbMapper = dbAccess_.registerMapper(new TagDbMapper(dbAccess_, dbSetup_));
-    final PhotoDbMapper photoDbMapper = dbAccess_.registerMapper(new PhotoDbMapper(
-      dbAccess_.registerMapper(new ThumbnailDbMapper(dbAccess_, dbSetup_)), dbAccess_, dbSetup_
-    ));
-    dbSetup_.registerRelationshipTypes(dbAccess_, List.of(PhotoDbMapper.R_TAG_IMAGE));
+    final DbSetup dbSetup = dbAccess_.getDbSetup();
+    final DbMapper<Tag> tagDbMapper = dbAccess_.registerMapper(new TagDbMapper(dbAccess_, dbSetup), true);
+    final ThumbnailDbMapper thumbnailMapper = dbAccess_.registerMapper(new ThumbnailDbMapper(dbAccess_, dbSetup), false);
+    final PhotoDbMapper photoDbMapper = dbAccess_.registerMapper(new PhotoDbMapper(thumbnailMapper, dbAccess_, dbSetup), true);
+    dbSetup.registerRelationshipTypes(List.of(PhotoDbMapper.R_TAG_IMAGE));
 
     prefs_ = new PrefsStorage(new File(getBaseDir(), "prefs.xml"));
     blobCtrl_ = new BlobController(photoDbMapper, dataDir, FOLDER_PATTERN);
@@ -113,10 +111,6 @@ public class App {
 
   public DbAccess getDbAccess() {
     return dbAccess_;
-  }
-
-  public DbSetup getDbSetup() {
-    return dbSetup_;
   }
 
   public Thumbnailer getThumbnailer() {

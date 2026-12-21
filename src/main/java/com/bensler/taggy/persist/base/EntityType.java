@@ -27,7 +27,7 @@ public class EntityType<E extends Entity<E>> {
     this(entityClass, Optional.of(parentType), properties);
   }
 
-  public EntityType(Class<E> entityClass, Optional<EntityType<?>> parentType, EntityProperty<?>... properties) {
+  private EntityType(Class<E> entityClass, Optional<EntityType<?>> parentType, EntityProperty<?>... properties) {
     name_ = (entityClass_ = entityClass).getName();
     properties_ = Stream.concat(
       parentType.map(parent -> parent.properties_.values()).stream().flatMap(Collection::stream).map(BoundEntityProperty::getProperty),

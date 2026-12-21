@@ -1,5 +1,6 @@
 package com.bensler.taggy.persist.base;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.function.Function.identity;
 
 import java.sql.Connection;
@@ -17,6 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+
+import com.bensler.decaf.util.entity.EntityReference;
 
 public class DbSetup {
 
@@ -104,8 +107,10 @@ public class DbSetup {
   public static final String PLACEHOLDER_SUBSELECT = "$subselect";
   public static final String LOAD_ENTITY_PROPERTY_SQL = """
     SELECT
-      table_name, entity_id, property_id, value_name, value_string, value_integer
-    FROM (%s)""".formatted(PLACEHOLDER_SUBSELECT);
+      table_name, entity_id, property_id, value_name, value_string, value_integer, e.entity_type_id
+    FROM (%s)
+    JOIN entity e ON e.id = entity_id
+  """.formatted(PLACEHOLDER_SUBSELECT);
   public static final String LOAD_RELATION_PROPERTY_SQL = """
     SELECT
       direction, relationship_type_id, entity_id, other_entity_id, e.entity_type_id as other_entity_type
@@ -116,28 +121,30 @@ public class DbSetup {
     FROM, TO
   }
 
+  private final DbAccess db_;
   private final Map<String, EntityPropertyType<?, ?>> propertyTypes_;
   private final Map<BoundEntityProperty, Integer> propertyIds_;
   private final Map<Integer, EntityType<?>> idToEntityType_;
   private final Map<EntityType<?>, Integer> entityTypeToId_;
   private final Map<Integer, EntityRelationshipType<?, ?>> relationshipTypeIds_;
 
-  public DbSetup(DbAccess db) {
-    propertyTypes_ = db.runInTxn2(con -> setupEntityPropertyTypes(con));
+  DbSetup(DbAccess db) {
+    db_ = db;
+    propertyTypes_ = db_.runInTxn2(con -> setupEntityPropertyTypes(con));
     propertyIds_ = new HashMap<>();
     idToEntityType_ = new HashMap<>();
     entityTypeToId_ = new HashMap<>();
     relationshipTypeIds_ = new HashMap<>();
   }
 
-  private PreparedStatement prepareStatement(DbAccess db, String query, List<String> subSelects, String subselectWhereClause) throws SQLException {
-    return db.prepareStatement(query.replace(PLACEHOLDER_SUBSELECT,
+  private PreparedStatement prepareStatement(String query, List<String> subSelects, String subselectWhereClause) throws SQLException {
+    return db_.prepareStatement(query.replace(PLACEHOLDER_SUBSELECT,
       subSelects.stream().map(subselect -> subselect.concat(subselectWhereClause)).collect(Collectors.joining(" UNION "))
     ));
   }
 
-  private PreparedStatement prepareStatement(DbAccess db, String query, List<String> subSelects, EntityType<?> entityType) throws SQLException {
-    final PreparedStatement stmt = prepareStatement(db, query, subSelects, WHERE_CLAUSE_TYPE);
+  private PreparedStatement prepareStatement(String query, List<String> subSelects, EntityType<?> entityType) throws SQLException {
+    final PreparedStatement stmt = prepareStatement(query, subSelects, WHERE_CLAUSE_TYPE);
     final Integer entityTypeId = entityTypeToId_.get(entityType);
 
     IntStream.range(0, subSelects.size()).forEach(subQueryIdx -> {
@@ -150,10 +157,10 @@ public class DbSetup {
     return stmt;
   }
 
-  private PreparedStatement prepareStatement(DbAccess db, String query, List<String> subSelects, List<Integer> ids) throws SQLException {
+  private PreparedStatement prepareStatement(String query, List<String> subSelects, List<Integer> ids) throws SQLException {
     final String idQuestionMarks = IntStream.range(0, ids.size()).mapToObj(_ -> "?").collect(Collectors.joining(","));
     final String whereClause = WHERE_CLAUSE_IDS.replace(PLACEHOLDER_ENTITY_IDS, idQuestionMarks);
-    final PreparedStatement stmt = prepareStatement(db, query, subSelects, whereClause);
+    final PreparedStatement stmt = prepareStatement(query, subSelects, whereClause);
     final int idCount = ids.size();
 
     IntStream.range(0, subSelects.size()).forEach(subQueryIdx ->
@@ -168,19 +175,42 @@ public class DbSetup {
     return stmt;
   }
 
-  public Collection<EntityToLoad> loadAllEntities(DbAccess db, EntityType<?> entityType, List<Integer> ids) throws SQLException {
-    final Map<Integer, BoundEntityProperty> propertiesById = entityType.getProperties().stream().collect(Collectors.toMap(propertyIds_::get, identity()));
-    final Map<Integer, EntityToLoad> collectors = new HashMap<>();
-    final boolean loadAll = ids.isEmpty();
+  Collection<EntityToLoad> loadAllEntities(List<Integer> ids) throws SQLException {
+    if (ids.isEmpty()) {
+      return List.of();
+    } else {
+      final Collection<EntityToLoad> entities = loadAllEntities((query, subSelects) -> prepareStatement(query, subSelects, ids));
 
-    try (PreparedStatement stmt = loadAll
-      ? prepareStatement(db, LOAD_ENTITY_PROPERTY_SQL, PROPERTY_SUBSELECTS, entityType)
-      : prepareStatement(db, LOAD_ENTITY_PROPERTY_SQL, PROPERTY_SUBSELECTS, ids)
-    ) {
+      if (entities.size() < entities.size()) {
+        // TODO
+        throw new IllegalStateException("Not all entities found");
+      } else {
+        return entities;
+      }
+    }
+  }
+
+  Collection<EntityToLoad> loadAllEntities(EntityType<?> entityType) throws SQLException {
+    return loadAllEntities((query, subSelects) -> prepareStatement(query, subSelects, entityType));
+  }
+
+  @FunctionalInterface
+  private interface StatementPreparer {
+    PreparedStatement prepareStatement(String query, List<String> subSelects) throws SQLException;
+  }
+
+  private Collection<EntityToLoad> loadAllEntities(StatementPreparer statementPreparer) throws SQLException {
+    final Map<Integer, BoundEntityProperty> propertiesById = propertyIds_.entrySet().stream().collect(Collectors.toMap(Entry::getValue, Entry::getKey));
+    final Map<Object, Object> preloadedEntities = new HashMap<>();
+    final Map<Integer, EntityToLoad> collectors = new HashMap<>();
+    final Set<EntityReference<?>> refsToPreload = new HashSet<>();
+
+    try (PreparedStatement stmt = statementPreparer.prepareStatement(LOAD_ENTITY_PROPERTY_SQL, PROPERTY_SUBSELECTS)) {
       final ResultSet result = stmt.executeQuery();
 
       while (result.next()) {
-        final EntityToLoad collector = collectors.computeIfAbsent(result.getInt("entity_id"), EntityToLoad::new);
+        final EntityType<?> type = requireNonNull(idToEntityType_.get(result.getObject("entity_type_id")));
+        final EntityToLoad collector = collectors.computeIfAbsent(result.getInt("entity_id"), id -> new EntityToLoad(id, type, preloadedEntities::get));
         final Optional<String> optStrValue = Optional.ofNullable(result.getString("value_string"));
         final Optional<Object> optIntValue = Optional.ofNullable(result.getObject("value_integer"));
         final Optional<Object> optValue = optIntValue.or(() -> optStrValue);
@@ -191,14 +221,13 @@ public class DbSetup {
         optValueName.ifPresent(valueName -> optStrValue.ifPresent(strValue -> collector.addOptionalValue(valueName, strValue)));
       }
     }
-    try (PreparedStatement stmt = loadAll
-      ? prepareStatement(db, LOAD_RELATION_PROPERTY_SQL, RELATION_SUBSELECTS, entityType)
-      : prepareStatement(db, LOAD_RELATION_PROPERTY_SQL, RELATION_SUBSELECTS, ids)
-    ) {
+    collectors.forEach((_, collector) -> collector.preload(refsToPreload));
+    db_.loadEntities(refsToPreload).forEach((ref, entity) -> preloadedEntities.put(ref, entity));
+    try (PreparedStatement stmt = statementPreparer.prepareStatement(LOAD_RELATION_PROPERTY_SQL, RELATION_SUBSELECTS)) {
       final ResultSet result = stmt.executeQuery();
 
       while (result.next()) {
-        final EntityToLoad collector = collectors.computeIfAbsent(result.getInt("entity_id"), EntityToLoad::new);
+        final EntityToLoad collector = requireNonNull(collectors.get(result.getInt("entity_id")));
         final Direction direction = Direction.valueOf(result.getString("direction"));
         final Integer relationshipTypeId = (Integer)result.getObject("relationship_type_id");
         final Integer otherEntityId = (Integer)result.getObject("other_entity_id");
@@ -210,8 +239,8 @@ public class DbSetup {
     return collectors.values();
   }
 
-  public void registerEntityType(DbAccess db, EntityType<?> entityType) {
-    db.runInTxn(con -> registerEntityType(con, entityType));
+  public void registerEntityType(EntityType<?> entityType) {
+    db_.runInTxn(con -> registerEntityType(con, entityType));
   }
 
   private void registerEntityType(Connection con, EntityType<?> entityType) throws SQLException {
@@ -253,8 +282,8 @@ public class DbSetup {
     setupPropertyIds(con, entityType);
   }
 
-  public void registerRelationshipTypes(DbAccess db, List<EntityRelationshipType<?, ?>> relationshipTypes) {
-    db.runInTxn(con -> registerRelationshipTypes(con, relationshipTypes));;
+  public void registerRelationshipTypes(List<EntityRelationshipType<?, ?>> relationshipTypes) {
+    db_.runInTxn(con -> registerRelationshipTypes(con, relationshipTypes));
   }
 
   private void registerRelationshipTypes(Connection con, List<EntityRelationshipType<?, ?>> relationshipTypes) throws SQLException {

@@ -2,18 +2,15 @@ package com.bensler.taggy.persist.app;
 
 import static com.bensler.taggy.persist.base.EntityPropertyType.BLOB;
 import static com.bensler.taggy.persist.base.EntityPropertyType.STRING;
-import static java.util.function.Function.identity;
+import static com.bensler.taggy.persist.base.EntityRefEntityPropertyType.createEntityType;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import com.bensler.decaf.util.entity.EntityReference;
 import com.bensler.taggy.persist.Blob;
@@ -26,7 +23,6 @@ import com.bensler.taggy.persist.base.DbMapper;
 import com.bensler.taggy.persist.base.DbSetup;
 import com.bensler.taggy.persist.base.DbSetup.Direction;
 import com.bensler.taggy.persist.base.EntityProperty;
-import com.bensler.taggy.persist.base.EntityPropertyType;
 import com.bensler.taggy.persist.base.EntityRelationshipType;
 import com.bensler.taggy.persist.base.EntityToLoad;
 import com.bensler.taggy.persist.base.EntityToStore;
@@ -46,7 +42,7 @@ public class PhotoDbMapper extends DbMapper<Photo> {
     Image.class, E_BLOB
   );
 
-  public static final EntityProperty<EntityReference<Thumbnail>> P_PHOTO__THUMBNAIL = new EntityProperty<>("thumbnail", EntityPropertyType.createEntityType(Thumbnail.class, false));
+  public static final EntityProperty<EntityReference<Thumbnail>> P_PHOTO__THUMBNAIL = new EntityProperty<>("thumbnail", createEntityType(Thumbnail.class, true));
   public static final EntityType<Photo> E_PHOTO = new EntityType<>(
     Photo.class, E_IMAGE,
     P_PHOTO__THUMBNAIL
@@ -66,24 +62,11 @@ public class PhotoDbMapper extends DbMapper<Photo> {
   }
 
   @Override
-  public List<Photo> loadAllEntities(List<Integer> ids) {
-    try {
-      final Collection<EntityToLoad> loadedEntities = dbSetup_.loadAllEntities(db_, E_PHOTO, ids);
-      final Map<EntityReference<Thumbnail>, Thumbnail> thumbsByRef = db_.loadAll(
-        loadedEntities.stream().map(properties -> properties.getValue(P_PHOTO__THUMBNAIL).get()).toList(), new ArrayList<>()
-      ).stream().collect(Collectors.toMap(EntityReference::new, identity()));
-
-      return loadedEntities.stream().map(properties -> loadPhoto(properties, thumbsByRef)).toList();
-    } catch (SQLException sqle) {
-      throw new RuntimeException(sqle);
-    }
-  }
-
-  private Photo loadPhoto(EntityToLoad properties, Map<EntityReference<Thumbnail>, Thumbnail> thumbsById) {
+  public Photo loadEntity(EntityToLoad properties) {
     return new Photo(
       properties.getEntityId(),
       properties.getValue(P_BLOB__FILE).get(),
-      thumbsById.get(properties.getValue(P_PHOTO__THUMBNAIL).get()),
+      properties.resolvePreloaded(P_PHOTO__THUMBNAIL),
       properties.getValue(P_BLOB__TYPE).get(),
       properties.getOptionalProperties(),
       properties.getRelationships(Direction.FROM, R_TAG_IMAGE, Tag.class)
@@ -105,7 +88,7 @@ public class PhotoDbMapper extends DbMapper<Photo> {
     return persist(persistedEntity, scope);
   }
 
-  public List<Integer> findOrphanBlobs() throws SQLException {
+  public List<Integer> findOrphanPhotos() throws SQLException {
     final List<Integer> ids = new ArrayList<>();
 
     try (PreparedStatement stmt = db_.prepareStatement("""

@@ -195,10 +195,12 @@ public class BlobController {
     final Thumbnail newThumb;
     final String newThumbSha = storeBlob(getApp().getThumbnailer().createThumbnail(this, loadRotated(blob), Orientation.ROTATE_000_CW), false);
     final ThumbnailDbMapper thumbnailDbMapper = dbMapper_.getThumbnailDbMapper();
+    final DbAccess dbAccess = App.getApp().getDbAccess();
 
     thumbnailDbMapper.remove(oldThumb.getId());
     getFile(oldThumb.getSha256sum()).delete();
-    newThumb = thumbnailDbMapper.loadOne(thumbnailDbMapper.insert(new Thumbnail(null, newThumbSha)));
+    newThumb = dbAccess.load(new EntityReference<>(Thumbnail.class, thumbnailDbMapper.insert(new Thumbnail(null, newThumbSha))));
+
     getApp().storeEntity(new Photo(
       blob.getId(), blob.getSha256sum(), newThumb, blob.getType(), blob.getMetaData(), blob.getTagRefs()
     ), Scope.PROPERTIES);
@@ -318,6 +320,7 @@ public class BlobController {
 
   public Photo importFile(File file, String type, Tag initialTag) throws IOException, ImageReadException, InvocationTargetException, InterruptedException {
     final App app = getApp();
+    final DbAccess dbAccess = app.getDbAccess();
     final ThumbnailDbMapper thumbnailDbMapper = dbMapper_.getThumbnailDbMapper();
     final Map<String, String> metaData = new HashMap<>();
     final File thumbnailFile = createThumbnail(app.getThumbnailer(), file, metaData);
@@ -333,10 +336,10 @@ public class BlobController {
     metaData.put(PROPERTY_FILENAME, file.getName());
     SwingUtilities.invokeAndWait(() -> {
       final Integer thumbId = thumbnailDbMapper.insert(new Thumbnail(null, thumbSha));
-      final Thumbnail thumbnail = thumbnailDbMapper.loadAllEntities(List.of(thumbId)).get(0);
+      final Thumbnail thumbnail = dbAccess.load(new EntityReference<>(Thumbnail.class, thumbId));
 
       newPhoto.set(app.storeEntity(new Photo(null, fileSha, thumbnail, type, metaData, EntityReference.createCollection(tags, new HashSet<>())), Scope.FULL));
-      app.entitiesChanged(app.getDbAccess().refreshAll(tags));
+      app.entitiesChanged(dbAccess.refreshAll(tags));
     });
     return newPhoto.get();
   }
@@ -450,7 +453,7 @@ public class BlobController {
     final DbAccess dbAccess = getApp().getDbAccess();
 
     try {
-      return dbAccess.resolveAll(dbMapper_.findOrphanBlobs().stream().map(id -> new EntityReference<>(Photo.class, id)).toList(), new ArrayList<Photo>());
+      return dbAccess.resolveAll(dbMapper_.findOrphanPhotos().stream().map(id -> new EntityReference<>(Photo.class, id)).toList(), new ArrayList<Photo>());
     } catch (SQLException sqle) {
       throw new RuntimeException(sqle);
     }

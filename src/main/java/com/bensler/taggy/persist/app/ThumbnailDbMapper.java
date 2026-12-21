@@ -1,8 +1,5 @@
 package com.bensler.taggy.persist.app;
 
-import java.sql.SQLException;
-import java.util.List;
-
 import com.bensler.taggy.persist.Thumbnail;
 import com.bensler.taggy.persist.base.DbAccess;
 import com.bensler.taggy.persist.base.DbMapper;
@@ -22,15 +19,7 @@ public class ThumbnailDbMapper extends DbMapper<Thumbnail> {
   }
 
   @Override
-  public List<Thumbnail> loadAllEntities(List<Integer> ids) {
-    try {
-      return dbSetup_.loadAllEntities(db_, E_THUMBNAIL, ids).stream().map(this::loadThumbnail).toList();
-    } catch (SQLException sqle) {
-      throw new RuntimeException(sqle);
-    }
-  }
-
-  private Thumbnail loadThumbnail(EntityToLoad properties) {
+  public Thumbnail loadEntity(EntityToLoad properties) {
     return new Thumbnail(
       properties.getEntityId(),
       properties.getValue(PhotoDbMapper.P_BLOB__FILE).get()

@@ -2,11 +2,11 @@ package com.bensler.taggy.persist.base;
 import static java.util.function.Function.identity;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import com.bensler.decaf.util.entity.Entity;
 import com.bensler.decaf.util.entity.EntityReference;
 import com.bensler.taggy.persist.base.PersistencyBaseLayer.PropertyTable;
 
@@ -48,21 +48,14 @@ public class EntityPropertyType<JAVA_TYPE, DB_PROPERTY_TYPE> {
     "ENTITIES", PersistencyBaseLayer.PROPERTY_TABLE_ENTITY, List::stream, identity(), dbValues -> castCollection(dbValues, Integer.class)
   );
 
-  public static <JT extends Entity<JT>> EntityPropertyType<EntityReference<JT>, Integer> createEntityType(Class<JT> entityClass, boolean lazy) {
-    EntityPropertyType<EntityReference<JT>, Integer> type = createSingle(
-      "ENTITY", PersistencyBaseLayer.PROPERTY_TABLE_ENTITY, EntityReference::getId,
-      dbValues -> new EntityReference<>(entityClass, convertToSingleValue(dbValues, Integer.class))
-    );
-    return type;
-  }
-
   private static <JT, DT> EntityPropertyType<JT, DT> createSingle(String name, PropertyTable<DT> table, Function<JT, DT> writeMapper, Function<List<Object>, JT> loadConverter) {
     return createMulti(name, table, javaValue -> Stream.of(javaValue), writeMapper, loadConverter);
   }
 
   private static <JT, IT, DT> EntityPropertyType<JT, DT> createMulti(
     String name, PropertyTable<DT> table,
-    Function<JT, Stream<IT>> decomposer, Function<IT, DT> writeMapper,
+    Function<JT, Stream<IT>> decomposer,
+    Function<IT, DT> writeMapper,
     Function<List<Object>, JT> loadConverter
   ) {
     return new EntityPropertyType<>(
@@ -76,10 +69,11 @@ public class EntityPropertyType<JAVA_TYPE, DB_PROPERTY_TYPE> {
 
   private final String name_;
   private final BiConsumer<BiConsumer<PropertyTable<DB_PROPERTY_TYPE>, DB_PROPERTY_TYPE>, JAVA_TYPE> saveConverter_;
-  private final Function<List<Object>, JAVA_TYPE> loadConverter_;
+  protected final Function<List<Object>, JAVA_TYPE> loadConverter_;
 
-  private EntityPropertyType(
-    String name, BiConsumer<BiConsumer<PropertyTable<DB_PROPERTY_TYPE>, DB_PROPERTY_TYPE>, JAVA_TYPE> saveConverter,
+  protected EntityPropertyType(
+    String name,
+    BiConsumer<BiConsumer<PropertyTable<DB_PROPERTY_TYPE>, DB_PROPERTY_TYPE>, JAVA_TYPE> saveConverter,
     Function<List<Object>, JAVA_TYPE> loadConverter
   ) {
     name_ = name;
@@ -87,16 +81,22 @@ public class EntityPropertyType<JAVA_TYPE, DB_PROPERTY_TYPE> {
     loadConverter_ = loadConverter;
   }
 
-  public void store(BiConsumer<PropertyTable<DB_PROPERTY_TYPE>, DB_PROPERTY_TYPE> tableEntryCollector, JAVA_TYPE value) {
+  void store(BiConsumer<PropertyTable<DB_PROPERTY_TYPE>, DB_PROPERTY_TYPE> tableEntryCollector, JAVA_TYPE value) {
     saveConverter_.accept(tableEntryCollector, value);
   }
 
-  public JAVA_TYPE load(List<Object> dbValues) {
+  JAVA_TYPE load(List<Object> dbValues) {
     return loadConverter_.apply(dbValues);
   }
 
-  public String getName() {
+  String getName() {
     return name_;
+  }
+
+  /** @param dbValues raw database values
+   * @param refsToPreloadCollector collector of {@link EntityReference}s to preoad */
+  protected void getRefsToPreload(List<Object> dbValues, Set<EntityReference<?>> refsToPreloadCollector) {
+    /* noop */
   }
 
 }

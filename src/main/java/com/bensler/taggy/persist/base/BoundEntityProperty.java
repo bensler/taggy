@@ -42,7 +42,7 @@ class BoundEntityProperty {
 
   @Override
   public String toString() {
-    return entityType_.getClassName() + ":" + property_.getName() + "(" + property_.getType().getName() + ")";
+    return entityType_.getClassName() + ":" + property_.getName() + "(" + getTypeName() + ")";
   }
 
   boolean is(EntityProperty<?> property) {
