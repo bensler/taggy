@@ -69,7 +69,7 @@ public class EntityToLoad {
     return Map.copyOf(optionalProperties_);
   }
 
-  public <E extends Entity<E>> Set<EntityReference<E>> getRelationships(Direction direction, EntityRelationshipType<?, ?> relationshipType, Class<E> entityClass) {
+  public <E extends Entity> Set<EntityReference<E>> getRelationships(Direction direction, EntityRelationshipType<?, ?> relationshipType, Class<E> entityClass) {
     return relationsships.computeIfAbsent(direction, _ -> Map.of())
       .getOrDefault(relationshipType, List.of())
       .stream()
@@ -77,7 +77,7 @@ public class EntityToLoad {
       .collect(Collectors.toSet());
   }
 
-  public <E extends Entity<E>> E resolvePreloaded(EntityProperty<EntityReference<E>> property) {
+  public <E extends Entity> E resolvePreloaded(EntityProperty<EntityReference<E>> property) {
     return getValue(property).get().getEntityClass().cast(entityResolver_.apply(getValue(property).get()));
   }
 

@@ -3,19 +3,19 @@ package com.bensler.taggy.persist;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.bensler.decaf.util.entity.AbstractEntity;
+import com.bensler.decaf.util.entity.Entity;
 import com.bensler.decaf.util.entity.EntityReference;
 import com.bensler.decaf.util.tree.Hierarchy;
 import com.bensler.taggy.persist.base.DbAccess;
 
-public class Blob<E extends Blob<E>> extends AbstractEntity<E> {
+public class Blob extends Entity {
 
   private final String sha256sum_;
   private final String type_;
   private final Set<EntityReference<Tag>> tags_;
 
-  public Blob(Integer id, Class<E> clazz, String shaSum, String type, Set<EntityReference<Tag>> tags) {
-    super(clazz, id);
+  public Blob(Integer id, String shaSum, String type, Set<EntityReference<Tag>> tags) {
+    super(id);
     sha256sum_ = shaSum;
     type_ = type;
     tags_ = Set.copyOf(tags);

@@ -2,7 +2,7 @@ package com.bensler.taggy.persist.base;
 
 import com.bensler.decaf.util.entity.Entity;
 
-public class EntityRelationshipType<S extends Entity<S>, T extends Entity<T>> {
+public class EntityRelationshipType<S extends Entity, T extends Entity> {
 
   private final String name_;
   private final EntityType<S> sourceType_;

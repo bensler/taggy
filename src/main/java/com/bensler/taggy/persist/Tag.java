@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.bensler.decaf.util.Named;
-import com.bensler.decaf.util.entity.AbstractEntity;
 import com.bensler.decaf.util.entity.Entity;
 import com.bensler.decaf.util.entity.EntityReference;
 import com.bensler.decaf.util.tree.Hierarchical;
@@ -15,9 +14,9 @@ import com.bensler.taggy.persist.base.DbAccess;
 /**
  * Sample of an entity or business class having hierarchical nature.
  */
-public class Tag extends AbstractEntity<Tag> implements Hierarchical<Tag>, Named {
+public class Tag extends Entity implements Hierarchical<Tag>, Named {
 
-  public static <E extends Entity<E>> Optional<EntityReference<E>> createParentRef(E entity) {
+  public static <E extends Entity> Optional<EntityReference<E>> createParentRef(E entity) {
     return Optional.ofNullable(entity).map(EntityReference::new);
   }
 
@@ -35,7 +34,7 @@ public class Tag extends AbstractEntity<Tag> implements Hierarchical<Tag>, Named
     Map<TagProperty, String> properties,
     Set<EntityReference<Photo>> images
   ) {
-    super(Tag.class, id);
+    super(id);
     parent_ = parent;
     name_ = name;
     properties_ = Map.copyOf(properties);

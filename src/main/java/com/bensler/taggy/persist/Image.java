@@ -4,10 +4,10 @@ import java.util.Set;
 
 import com.bensler.decaf.util.entity.EntityReference;
 
-public class Image<E extends Image<E>> extends Blob<E> {
+public class Image extends Blob {
 
-  public Image(Integer id, Class<E> clazz, String shaSum, String type, Set<EntityReference<Tag>> tags) {
-    super(id, clazz, shaSum, type, tags);
+  public Image(Integer id, String shaSum, String type, Set<EntityReference<Tag>> tags) {
+    super(id, shaSum, type, tags);
   }
 
 }

@@ -77,15 +77,15 @@ public class EntityToStore {
     return id;
   }
 
-  public <E extends Entity<E>> void addRelationshipsTo(Integer relationshipKey, Collection<EntityReference<E>> targetRefs) {
+  public <E extends Entity> void addRelationshipsTo(Integer relationshipKey, Collection<EntityReference<E>> targetRefs) {
     addRelationships(relationshipKey, targetRefs, relationshipsTo_);
   }
 
-  public <E extends Entity<E>> void addRelationshipsFrom(Integer relationshipKey, Collection<EntityReference<E>> sourceRefs) {
+  public <E extends Entity> void addRelationshipsFrom(Integer relationshipKey, Collection<EntityReference<E>> sourceRefs) {
     addRelationships(relationshipKey, sourceRefs, relationshipsFrom_);
   }
 
-  private <E extends Entity<E>> void addRelationships(Integer relationshipKey, Collection<EntityReference<E>> refs, Map<Integer, Set<Integer>> target) {
+  private <E extends Entity> void addRelationships(Integer relationshipKey, Collection<EntityReference<E>> refs, Map<Integer, Set<Integer>> target) {
     final Set<Integer> targetSet = target.computeIfAbsent(relationshipKey, _ -> new HashSet<>());
 
     refs.stream().map(EntityReference::getId).forEach(targetSet::add);

@@ -201,7 +201,7 @@ public class BlobController {
     getFile(oldThumb.getSha256sum()).delete();
     newThumb = dbAccess.load(new EntityReference<>(Thumbnail.class, thumbnailDbMapper.insert(new Thumbnail(null, newThumbSha))));
 
-    getApp().storeEntity(new Photo(
+    getApp().storeEntity(Photo.class, new Photo(
       blob.getId(), blob.getSha256sum(), newThumb, blob.getType(), blob.getMetaData(), blob.getTagRefs()
     ), Scope.PROPERTIES);
   }
@@ -224,7 +224,7 @@ public class BlobController {
     final DbAccess db = app.getDbAccess();
     final Set<Tag> tags;
     final String blobSha256sum = blob.getSha256sum();
-    final Image<?> thumbnail = blob.getThumbnail();
+    final Image thumbnail = blob.getThumbnail();
     final String thumbnailSha = thumbnail.getSha256sum();
 
     try {
@@ -338,7 +338,7 @@ public class BlobController {
       final Integer thumbId = thumbnailDbMapper.insert(new Thumbnail(null, thumbSha));
       final Thumbnail thumbnail = dbAccess.load(new EntityReference<>(Thumbnail.class, thumbId));
 
-      newPhoto.set(app.storeEntity(new Photo(null, fileSha, thumbnail, type, metaData, EntityReference.createCollection(tags, new HashSet<>())), Scope.FULL));
+      newPhoto.set(app.storeEntity(Photo.class, new Photo(null, fileSha, thumbnail, type, metaData, EntityReference.createCollection(tags, new HashSet<>())), Scope.FULL));
       app.entitiesChanged(dbAccess.refreshAll(tags));
     });
     return newPhoto.get();

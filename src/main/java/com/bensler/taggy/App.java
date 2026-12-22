@@ -190,10 +190,10 @@ public class App {
     fireEvent(entity, listener -> listener.entityRemoved(entity));
   }
 
-  public <E extends Entity<E>> E storeEntity(E entity, Scope scope) {
+  public <E extends Entity> E storeEntity(Class<E> entityClass, E entity, Scope scope) {
     final boolean isNew = !entity.hasId();
 
-    entity = dbAccess_.storeObject(entity, scope);
+    entity = dbAccess_.storeObject(entityClass, entity, scope);
     if (isNew) {
       entityCreated(entity);
     } else {

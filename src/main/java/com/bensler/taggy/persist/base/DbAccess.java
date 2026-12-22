@@ -22,7 +22,7 @@ public class DbAccess {
 
   public final static ThreadLocal<DbAccess> INSTANCE = ThreadLocal.withInitial(() -> App.getApp().getDbAccess());
 
-  private final Map<EntityReference<?>, Entity<?>> entityCache_;
+  private final Map<EntityReference<?>, Entity> entityCache_;
   private final Map<Class<?>, DbMapper<?>> mapper_;
   private final Map<Class<?>, EntityType<?>> entityTypes_;
   private final Set<Class<?>> caching_;
@@ -58,7 +58,7 @@ public class DbAccess {
     }
   }
 
-  public <E extends Entity<E>> List<E> loadAll(Class<E> entityClass) {
+  public <E extends Entity> List<E> loadAll(Class<E> entityClass) {
     final DbMapper<?> mapper = mapper_.get(entityClass);
 
     try {
@@ -73,7 +73,7 @@ public class DbAccess {
     }
   }
 
-  private <E extends Entity<E>> List<E> loadEntities(Class<E> entityClass, List<Integer> refs) {
+  private <E extends Entity> List<E> loadEntities(Class<E> entityClass, List<Integer> refs) {
     final DbMapper<?> mapper = mapper_.get(entityClass);
 
     try {
@@ -100,25 +100,25 @@ public class DbAccess {
   }
 
   private void instantiateEntity(EntityToLoad properties, Map<EntityReference<?>, Object> target) {
-    final Entity<?> entity = mapper_.get(properties.getType().getEntityClass()).loadEntity(properties);
+    final Entity entity = mapper_.get(properties.getType().getEntityClass()).loadEntity(properties);
 
-    target.put(new EntityReference(entity), entity);
+    target.put(new EntityReference<>(entity), entity);
   }
 
-  public void deleteNoTxn(Entity<?> entity) throws SQLException {
-    mapper_.get(entity.getEntityClass()).remove(entity.getId());
+  public void deleteNoTxn(Entity entity) throws SQLException {
+    mapper_.get(entity.getClass()).remove(entity.getId());
   }
 
-  public <E extends Entity<E>> E refresh(EntityReference<E> entityRef) {
+  public <E extends Entity> E refresh(EntityReference<E> entityRef) {
     entityCache_.remove(entityRef);
     return resolve(entityRef);
   }
 
-  public <E extends Entity<E>> Set<E> refreshAll(Collection<E> entities) {
+  public <E extends Entity> Set<E> refreshAll(Collection<E> entities) {
     return refreshAllRefs(entities.stream().map(entity -> new EntityReference<>(entity)).toList());
   }
 
-  public <E extends Entity<E>> Set<E> refreshAllRefs(Collection<EntityReference<E>> refs) {
+  public <E extends Entity> Set<E> refreshAllRefs(Collection<EntityReference<E>> refs) {
     final Set<E> result = new HashSet<>();
 
     if (!refs.isEmpty()) {
@@ -127,8 +127,7 @@ public class DbAccess {
     return result;
   }
 
-  public <E extends Entity<E>> E storeObject(E entity, Scope scope) {
-    final Class<E> entityClass = entity.getEntityClass();
+  public <E extends Entity> E storeObject(Class<E> entityClass, E entity, Scope scope) {
     final DbMapper<E> mapper = (DbMapper<E>)mapper_.get(entityClass);
     final AtomicReference<EntityReference<E>> ref = new AtomicReference<>();
 
@@ -144,13 +143,13 @@ public class DbAccess {
     return resolve(ref.get());
   }
 
-  private <E extends Entity<E>> void addToCache(E entity) {
-    if (caching_.contains(entity.getEntityClass())) {
+  private <E extends Entity> void addToCache(E entity) {
+    if (caching_.contains(entity.getClass())) {
       entityCache_.put(new EntityReference<>(entity), entity);
     }
   }
 
-  public <E extends Entity<E>> E load(EntityReference<E> reference) {
+  public <E extends Entity> E load(EntityReference<E> reference) {
     final List<E> entities = loadEntities(reference.getEntityClass(), List.of(reference.getId()));
 
     if (entities.isEmpty()) {
@@ -160,7 +159,7 @@ public class DbAccess {
     }
   }
 
-  public <ENTITY extends Entity<ENTITY>, CIN extends Collection<EntityReference<ENTITY>>, COUT extends Collection<ENTITY>> COUT resolveAll(
+  public <ENTITY extends Entity, CIN extends Collection<EntityReference<ENTITY>>, COUT extends Collection<ENTITY>> COUT resolveAll(
     CIN references, COUT collector
   ) {
     final Set<EntityReference<ENTITY>> toLoad = new HashSet<>();
@@ -175,7 +174,7 @@ public class DbAccess {
     return loadAll(toLoad, collector);
   }
 
-  public <ENTITY extends Entity<ENTITY>, CIN extends Collection<EntityReference<ENTITY>>, COUT extends Collection<ENTITY>> COUT loadAll(
+  public <ENTITY extends Entity, CIN extends Collection<EntityReference<ENTITY>>, COUT extends Collection<ENTITY>> COUT loadAll(
     CIN references, COUT collector
   ) {
     if (!references.isEmpty()) {
@@ -187,7 +186,7 @@ public class DbAccess {
     return collector;
   }
 
-  public <E extends Entity<E>> E resolve(EntityReference<E> entityRef) {
+  public <E extends Entity> E resolve(EntityReference<E> entityRef) {
     final E entity = (E)entityCache_.get(entityRef);
 
     return (entity != null) ? entity : load(entityRef);

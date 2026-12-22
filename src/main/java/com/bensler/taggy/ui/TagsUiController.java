@@ -192,7 +192,7 @@ public class TagsUiController {
 
   private Tag persistNewTag(Tag newTag) {
     final App app = getApp();
-    final Tag createdTag = app.getDbAccess().storeObject(newTag, Scope.PROPERTIES);
+    final Tag createdTag = app.getDbAccess().storeObject(Tag.class, newTag, Scope.PROPERTIES);
 
     allTags_.add(createdTag);
     app.entityCreated(createdTag);

@@ -7,7 +7,7 @@ import java.util.Collection;
 import com.bensler.decaf.util.entity.Entity;
 import com.bensler.decaf.util.entity.EntityReference;
 
-public abstract class DbMapper<E extends Entity<E>> {
+public abstract class DbMapper<E extends Entity> {
 
   public enum Scope {
     PROPERTIES   (true,  false),
@@ -66,13 +66,13 @@ public abstract class DbMapper<E extends Entity<E>> {
     persistedEntity.addProperty(dbSetup_.getPropertyKey(persistedEntity.getBoundProperty(propertyType)), propertyType, value);
   }
 
-  public <S extends Entity<S>, T extends Entity<T>> void addRelationshipsFrom(
+  public <S extends Entity, T extends Entity> void addRelationshipsFrom(
     EntityToStore persistedEntity, EntityRelationshipType<S, T> relationshipType, Collection<EntityReference<S>> sourceRefs
   ) {
     persistedEntity.addRelationshipsFrom(dbSetup_.getRelationshipKey(relationshipType), sourceRefs);
   }
 
-  public <S extends Entity<S>, T extends Entity<T>> void addRelationshipsTo(
+  public <S extends Entity, T extends Entity> void addRelationshipsTo(
     EntityToStore persistedEntity, EntityRelationshipType<S, T> relationshipType, Collection<EntityReference<T>> targetRefs
   ) {
     persistedEntity.addRelationshipsTo(dbSetup_.getRelationshipKey(relationshipType), targetRefs);

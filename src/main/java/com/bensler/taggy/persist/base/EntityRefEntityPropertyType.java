@@ -9,9 +9,9 @@ import com.bensler.decaf.util.entity.Entity;
 import com.bensler.decaf.util.entity.EntityReference;
 import com.bensler.taggy.persist.base.PersistencyBaseLayer.PropertyTable;
 
-public class EntityRefEntityPropertyType<ET extends Entity<ET>> extends EntityPropertyType<EntityReference<ET>, Integer> {
+public class EntityRefEntityPropertyType<ET extends Entity> extends EntityPropertyType<EntityReference<ET>, Integer> {
 
-  public static <ET extends Entity<ET>> EntityRefEntityPropertyType<ET> createEntityType(Class<ET> entityClass, boolean eager) {
+  public static <ET extends Entity> EntityRefEntityPropertyType<ET> createEntityType(Class<ET> entityClass, boolean eager) {
     return new EntityRefEntityPropertyType<>(
       eager,
       (tableEntryCollector, javaValue) -> Stream.of(javaValue).forEach(

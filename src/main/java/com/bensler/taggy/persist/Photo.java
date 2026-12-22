@@ -8,13 +8,13 @@ import java.util.Set;
 import com.bensler.decaf.util.entity.EntityReference;
 import com.bensler.taggy.ui.BlobController;
 
-public class Photo extends Image<Photo> {
+public class Photo extends Image {
 
   private final Thumbnail thumbnail_;
   private final Map<String, String> properties_;
 
   public Photo(Integer id, String shaSum, Thumbnail thumbnail, String type, Map<String, String> metaData, Set<EntityReference<Tag>> tags) {
-    super(id, Photo.class, shaSum, type, tags);
+    super(id, shaSum, type, tags);
     thumbnail_ = thumbnail;
     properties_ = new HashMap<>(metaData);
   }

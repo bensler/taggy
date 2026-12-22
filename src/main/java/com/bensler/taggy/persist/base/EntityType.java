@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 import com.bensler.decaf.util.entity.Entity;
 
-public class EntityType<E extends Entity<E>> {
+public class EntityType<E extends Entity> {
 
   private final Class<E> entityClass_;
   private final String name_;
