@@ -167,7 +167,7 @@ public class TagsUiController {
   }
 
   private Tag createYearTag(String propertyDateYear) {
-    final Tag datesRootTag = computeIfAbsent(VALUE_DATE_ROOT, tagDateKey -> persistNewTag(new Tag(null, "Timeline", Map.of(REPRESENTED_DATE, VALUE_DATE_ROOT))));
+    final Tag datesRootTag = computeIfAbsent(VALUE_DATE_ROOT, tagDateKey -> persistNewTag(new Tag(Optional.empty(), "Timeline", Map.of(REPRESENTED_DATE, VALUE_DATE_ROOT))));
     final Optional<EntityReference<Tag>> parentRef = Tag.createParentRef(datesRootTag);
 
     return persistNewTag(new Tag(parentRef, propertyDateYear, Map.of(REPRESENTED_DATE, propertyDateYear)));

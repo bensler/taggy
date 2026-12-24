@@ -1,5 +1,7 @@
 package com.bensler.taggy.persist;
 
+import static java.util.Objects.requireNonNull;
+
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -35,8 +37,8 @@ public class Tag extends Entity implements Hierarchical<Tag>, Named {
     Set<EntityReference<Photo>> images
   ) {
     super(id);
-    parent_ = parent;
-    name_ = name;
+    parent_ = requireNonNull(parent);
+    name_ = requireNonNull(name);
     properties_ = Map.copyOf(properties);
     images_ = Set.copyOf(images);
   }

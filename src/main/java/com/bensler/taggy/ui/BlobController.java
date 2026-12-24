@@ -228,7 +228,10 @@ public class BlobController {
     final String thumbnailSha = thumbnail.getSha256sum();
 
     try {
-      db.runInTxn(_ -> db.deleteNoTxn(blob));
+      db.runInTxn(_ -> {
+        db.deleteNoTxn(blob);
+        db.deleteNoTxn(thumbnail);
+      });
       tags = db.refreshAllRefs(blob.getTagRefs());
       Optional.ofNullable(blobSha256sum).ifPresent(this::deleteFile);
       Optional.ofNullable(thumbnailSha).ifPresent(this::deleteFile);

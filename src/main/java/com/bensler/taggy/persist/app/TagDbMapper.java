@@ -5,7 +5,6 @@ import static com.bensler.taggy.persist.base.EntityPropertyType.STRING;
 import static com.bensler.taggy.persist.base.EntityRefEntityPropertyType.createEntityType;
 
 import java.util.Map.Entry;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.bensler.decaf.util.entity.EntityReference;
@@ -37,10 +36,9 @@ public class TagDbMapper extends DbMapper<Tag> {
 
   @Override
   public Tag loadEntity(EntityToLoad properties) {
-    final Optional<EntityReference<Tag>> parentId = properties.getValue(P_TAG__PARENT);
-
     return new Tag(
-      properties.getEntityId(), parentId,
+      properties.getEntityId(),
+      properties.getValue(P_TAG__PARENT),
       properties.getValue(P_TAG__NAME).get(),
       properties.getOptionalProperties().entrySet().stream().collect(Collectors.toMap(entry -> TagProperty.valueOf(entry.getKey()), Entry::getValue)),
       properties.getRelationships(Direction.TO, R_TAG_IMAGE, Photo.class)
