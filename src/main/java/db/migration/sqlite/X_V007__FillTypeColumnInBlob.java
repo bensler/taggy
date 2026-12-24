@@ -8,9 +8,9 @@ import java.sql.Statement;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
-public class V007__FillTypeColumnInBlob extends BaseJavaMigration {
+public class X_V007__FillTypeColumnInBlob extends BaseJavaMigration {
 
-  public V007__FillTypeColumnInBlob() { }
+  public X_V007__FillTypeColumnInBlob() { }
 
   @Override
   public void migrate(Context context) throws Exception {

@@ -13,12 +13,12 @@ import org.flywaydb.core.api.migration.Context;
 import com.bensler.taggy.App;
 import com.bensler.taggy.ui.BlobController;
 
-public class V014__ReCreateThumbnails extends BaseJavaMigration {
+public class X_V014__ReCreateThumbnails extends BaseJavaMigration {
 
   private final File dataDir_;
   private final BlobController blobCtrl_;
 
-  public V014__ReCreateThumbnails() throws NoSuchAlgorithmException {
+  public X_V014__ReCreateThumbnails() throws NoSuchAlgorithmException {
     dataDir_ = App.getDataDir();
     blobCtrl_ = new BlobController(null, dataDir_, new int[] {1, 1});
   }
@@ -28,7 +28,7 @@ public class V014__ReCreateThumbnails extends BaseJavaMigration {
     final Connection connection = context.getConnection();
 
     dropExistingThumbs(connection);
-    new V008__CreateThumbnails().migrate(context);
+    new X_V008__CreateThumbnails().migrate(context);
   }
 
   private void dropExistingThumbs(Connection connection) throws SQLException {

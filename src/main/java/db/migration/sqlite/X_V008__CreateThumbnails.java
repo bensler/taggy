@@ -23,13 +23,13 @@ import com.bensler.taggy.persist.Photo;
 import com.bensler.taggy.persist.base.DbAccess;
 import com.bensler.taggy.ui.BlobController;
 
-public class V008__CreateThumbnails extends BaseJavaMigration {
+public class X_V008__CreateThumbnails extends BaseJavaMigration {
 
   private final File dataDir_;
   private final Thumbnailer thumbnailer_;
   private BlobController blobCtrl_;
 
-  public V008__CreateThumbnails() {
+  public X_V008__CreateThumbnails() {
     dataDir_ = App.getDataDir();
     thumbnailer_ = new Thumbnailer(dataDir_);
   }

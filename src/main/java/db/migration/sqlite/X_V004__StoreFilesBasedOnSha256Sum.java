@@ -11,9 +11,9 @@ import org.flywaydb.core.api.migration.Context;
 import com.bensler.taggy.App;
 import com.bensler.taggy.ui.BlobController;
 
-public class V004__StoreFilesBasedOnSha256Sum extends BaseJavaMigration {
+public class X_V004__StoreFilesBasedOnSha256Sum extends BaseJavaMigration {
 
-  public V004__StoreFilesBasedOnSha256Sum() { }
+  public X_V004__StoreFilesBasedOnSha256Sum() { }
 
   @Override
   public void migrate(Context context) throws Exception {

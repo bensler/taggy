@@ -16,9 +16,9 @@ import java.util.stream.IntStream;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
-public class V003__MigrationSha256Sum extends BaseJavaMigration {
+public class X_V003__MigrationSha256Sum extends BaseJavaMigration {
 
-  public V003__MigrationSha256Sum() { }
+  public X_V003__MigrationSha256Sum() { }
 
   @Override
   public void migrate(Context context) throws Exception {

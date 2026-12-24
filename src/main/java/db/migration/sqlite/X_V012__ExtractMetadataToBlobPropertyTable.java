@@ -21,12 +21,12 @@ import org.flywaydb.core.api.migration.Context;
 import com.bensler.taggy.App;
 import com.bensler.taggy.ui.BlobController;
 
-public class V012__ExtractMetadataToBlobPropertyTable extends BaseJavaMigration {
+public class X_V012__ExtractMetadataToBlobPropertyTable extends BaseJavaMigration {
 
   private final File dataDir_;
   private final BlobController blobCtrl_;
 
-  public V012__ExtractMetadataToBlobPropertyTable() throws NoSuchAlgorithmException {
+  public X_V012__ExtractMetadataToBlobPropertyTable() throws NoSuchAlgorithmException {
     dataDir_ = App.getDataDir();
     blobCtrl_ = new BlobController(null, dataDir_, new int[] {1, 1});
   }
