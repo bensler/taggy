@@ -70,7 +70,6 @@ public class MainFrame {
     tagTree_.setVisibleRowCount(20, .5f);
     tagTree_.addSelectionListener((source, selection) -> displayThumbnailsOfSelectedTag(selection));
     tagTree_.setCtxActions(new FocusedComponentActionController(tagCtrl_.getAllTagActions(), Set.of(tagTree_)));
-    app.addEntityChangeListener(app.putZombie(this, new EntityChangeListenerTreeAdapter<>(tagTree_)), Tag.class);
     frame_.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
     final AllTagsTreeFiltered filteredTagsTree = new AllTagsTreeFiltered(app, tagTree_);
