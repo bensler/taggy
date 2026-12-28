@@ -43,7 +43,7 @@ class MainThumbnailPanel extends JPanel {
       blob -> currentTag_.isPresent() && blob.containsTag(currentTag_.get()) ? ADD_OR_UPDATE : REMOVE
     ));
     imgUiCtrl_ = new ImagesUiController(app, thumbs_.getComponent());
-    new FocusedComponentActionController(imgUiCtrl_.getAllActions(), Set.of(thumbs_)).attachTo(thumbs_, overview -> {}, thumbs_::beforeCtxMenuOpen);
+    new FocusedComponentActionController(imgUiCtrl_.getAllActions(true), Set.of(thumbs_)).attachTo(thumbs_, overview -> {}, thumbs_::beforeCtxMenuOpen);
     thumbs_.addSelectionListener((source, selection) -> selectionChanged(selection.size()));
 
     add(thumbs_.getScrollPane(), new CellConstraints(1, 1));

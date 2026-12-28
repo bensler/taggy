@@ -117,7 +117,7 @@ public class MainFrame {
       new ActionGroup(new ActionAppearance(Icons.TAG_SIMPLE_13, null, "Tag", null), tagCtrl_.getNewTagAction(), tagCtrl_.getEditTagAction()),
       new ActionGroup(new ActionAppearance(Icons.IMAGE_13, null, "Image", null),
         imagesUiCtrl.getSlideshowAction(),
-        imagesUiCtrl.getTagsActions(),
+        imagesUiCtrl.getTagsActions(false),
         imagesUiCtrl.getEditImageActions(),
         imagesUiCtrl.getExportImageAction(),
         new ActionGroup(
@@ -137,7 +137,7 @@ public class MainFrame {
         imagesUiCtrl.getExportImageAction()
       ),
       imagesUiCtrl.getEditImageActions(),
-      imagesUiCtrl.getTagsActions(),
+      imagesUiCtrl.getTagsActions(false),
       new ActionGroup(imagesUiCtrl.getSlideshowAction())
     );
   }

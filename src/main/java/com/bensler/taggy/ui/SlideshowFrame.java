@@ -47,7 +47,7 @@ public class SlideshowFrame extends JFrame {
       app, thumbs_.getComponent(),
       blob -> thumbs_.contains(blob).isPresent() ? ADD_OR_UPDATE : REMOVE
     ));
-    new FocusedComponentActionController(new ImagesUiController(app, thumbs_.getComponent()).getAllActions(), Set.of(thumbs_)).attachTo(thumbs_, overview -> {}, thumbs_::beforeCtxMenuOpen);
+    new FocusedComponentActionController(new ImagesUiController(app, thumbs_.getComponent()).getAllActions(false), Set.of(thumbs_)).attachTo(thumbs_, overview -> {}, thumbs_::beforeCtxMenuOpen);
 
     final JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, true, imageComponent_, thumbs_.getScrollPane());
     splitPane.setResizeWeight(1);
