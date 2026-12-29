@@ -202,7 +202,7 @@ public class ImagesUiController {
     };
   }
 
-  private static class RemoveImagesTagsAction extends ActionGroup {
+  private class RemoveImagesTagsAction extends ActionGroup {
 
     public RemoveImagesTagsAction() {
       super(new ActionAppearance(
@@ -231,10 +231,14 @@ public class ImagesUiController {
       final DbAccess db = App.getApp().getDbAccess();
       final List<Photo> photos = new Selection(Photo.class, selectionSupplier.get()).getEntities(Photo.class);
       final List<Tag> commonTags = db.resolveAll(findCommonTags(photos), new ArrayList<>());
-      final List<UiAction> actions = commonTags.stream().map(tag -> new UiAction(
-        new ActionAppearance(REMOVE_TAGS_13, null, Hierarchical.toPath(tag).stream().map(Tag::getName).collect(Collectors.joining("/")), null),
-        FilteredAction.many(Photo.class, _ -> true, _ -> removeTag(photos, tag))
-      ))
+      final List<UiAction> actions = commonTags.stream().map(tag -> {
+        final String tagPathStr = Hierarchical.toPath(tag).stream().map(Tag::getName).collect(Collectors.joining("/"));
+
+        return new UiAction(
+          new ActionAppearance(REMOVE_TAGS_13, null, tagPathStr, null),
+          FilteredAction.many(Photo.class, _ -> true, _ -> removeTag(photos, tagPathStr, tag))
+        );
+      })
       .sorted(Comparator.comparing(action -> action.getAppearance().getLabel().toUpperCase()))
       .map(forEachMapper(action -> states.put(action, true)))
       .toList();
@@ -242,8 +246,11 @@ public class ImagesUiController {
       return super.addChildActions(actions, collector, selectionSupplier, states);
     }
 
-    private void removeTag(List<Photo> photos, Tag tag) {
-      System.out.println("remove %s from all: %s".formatted(tag, photos));
+    private void removeTag(List<Photo> photos, String tagPathStr, Tag tag) {
+      new OkCancelDialog<>(dialogParentComp_, new RemoveTagFromImagesConfirmDialog(photos.size(), tagPathStr)).show(photos)
+      .ifPresent(_ -> System.out.println("remove %s from all: %s".formatted(tag, photos)));
+//      .ifPresent(blobsToDelete -> blobsToDelete.stream().flatMap(List::stream).forEach(blobCtrl_::deleteBlob));
+
     }
 
   }

@@ -13,6 +13,7 @@ public class Icons {
   public static final ImageIcon SLIDESHOW_48 = new ImageIcon(Icons.class.getResource("slideshow_48x48.png"));
 
   public static final ImageIcon TAG_SIMPLE_13 = new ImageIcon(Icons.class.getResource("tag-simple_13x13.png"));
+  public static final ImageIcon TAG_36 = new ImageIcon(Icons.class.getResource("tag_36x36.png"));
   public static final ImageIcon TAG_48 = new ImageIcon(Icons.class.getResource("tag_48x48.png"));
 
   public static final ImageIcon TAGS_36 = new ImageIcon(Icons.class.getResource("tags_36x36.png"));
