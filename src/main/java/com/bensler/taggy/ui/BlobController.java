@@ -195,11 +195,11 @@ public class BlobController {
     final Thumbnail newThumb;
     final String newThumbSha = storeBlob(getApp().getThumbnailer().createThumbnail(this, loadRotated(blob), Orientation.ROTATE_000_CW), false);
     final ThumbnailDbMapper thumbnailDbMapper = dbMapper_.getThumbnailDbMapper();
-    final DbAccess dbAccess = App.getApp().getDbAccess();
+    final DbAccess db_ = App.getApp().getDbAccess();
 
     thumbnailDbMapper.remove(oldThumb.getId());
     getFile(oldThumb.getSha256sum()).delete();
-    newThumb = dbAccess.load(new EntityReference<>(Thumbnail.class, thumbnailDbMapper.insert(new Thumbnail(null, newThumbSha))));
+    newThumb = db_.load(new EntityReference<>(Thumbnail.class, thumbnailDbMapper.insert(new Thumbnail(null, newThumbSha))));
 
     getApp().storeEntity(Photo.class, new Photo(
       blob.getId(), blob.getSha256sum(), newThumb, blob.getType(), blob.getMetaData(), blob.getTagRefs()
@@ -323,7 +323,7 @@ public class BlobController {
 
   public Photo importFile(File file, String type, Tag initialTag) throws IOException, ImageReadException, InvocationTargetException, InterruptedException {
     final App app = getApp();
-    final DbAccess dbAccess = app.getDbAccess();
+    final DbAccess db = app.getDbAccess();
     final ThumbnailDbMapper thumbnailDbMapper = dbMapper_.getThumbnailDbMapper();
     final Map<String, String> metaData = new HashMap<>();
     final File thumbnailFile = createThumbnail(app.getThumbnailer(), file, metaData);
@@ -339,10 +339,10 @@ public class BlobController {
     metaData.put(PROPERTY_FILENAME, file.getName());
     SwingUtilities.invokeAndWait(() -> {
       final Integer thumbId = thumbnailDbMapper.insert(new Thumbnail(null, thumbSha));
-      final Thumbnail thumbnail = dbAccess.load(new EntityReference<>(Thumbnail.class, thumbId));
+      final Thumbnail thumbnail = db.load(new EntityReference<>(Thumbnail.class, thumbId));
 
       newPhoto.set(app.storeEntity(Photo.class, new Photo(null, fileSha, thumbnail, type, metaData, EntityReference.createCollection(tags, new HashSet<>())), Scope.FULL));
-      app.entitiesChanged(dbAccess.refreshAll(tags));
+      app.entitiesChanged(db.refreshAll(tags));
     });
     return newPhoto.get();
   }
@@ -441,7 +441,7 @@ public class BlobController {
     final Photo newBlob;
     final Set<Tag> updatedTags;
 
-    db.runInTxn(_ -> dbMapper_.setTags(blobRef, newTags));
+    db.runInTxn(_ -> dbMapper_.setTags(blobRef, EntityReference.createCollection(newTags, new HashSet<>())));
     newBlob = db.refresh(blobRef);
     updatedTags = db.refreshAll(affectedTags);
     app.entityChanged(newBlob);
@@ -452,11 +452,27 @@ public class BlobController {
     blobs.forEach(blob -> setTags(blob, Stream.concat(tags.stream(), blob.getTags().stream()).collect(Collectors.toSet())));
   }
 
-  public List<Photo> findOrphanBlobs() {
-    final DbAccess dbAccess = getApp().getDbAccess();
+  private void removeTag(App app, DbAccess db, Photo blob, EntityReference<Tag> tagToRm) {
+    final Set<EntityReference<Tag>> oldTags = new HashSet<>(blob.getTagRefs());
+    final EntityReference<Photo> blobRef = new EntityReference<>(blob);
 
+    oldTags.remove(tagToRm);
+    db.runInTxn(_ -> dbMapper_.setTags(blobRef, oldTags));
+    app.entityChanged(db.refresh(blobRef));
+  }
+
+  public void removeTag(List<Photo> blobs, Tag tag) {
+    final App app = getApp();
+    final DbAccess db = app.getDbAccess();
+    final EntityReference<Tag> tagRef = new EntityReference<>(tag);
+
+    blobs.forEach(blob -> removeTag(app, db, blob, tagRef));
+    app.entityChanged(db.refresh(tagRef));
+  }
+
+  public List<Photo> findOrphanBlobs() {
     try {
-      return dbAccess.resolveAll(dbMapper_.findOrphanPhotos().stream().map(id -> new EntityReference<>(Photo.class, id)).toList(), new ArrayList<Photo>());
+      return getApp().getDbAccess().resolveAll(dbMapper_.findOrphanPhotos().stream().map(id -> new EntityReference<>(Photo.class, id)).toList(), new ArrayList<>());
     } catch (SQLException sqle) {
       throw new RuntimeException(sqle);
     }

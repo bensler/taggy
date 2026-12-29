@@ -248,9 +248,7 @@ public class ImagesUiController {
 
     private void removeTag(List<Photo> photos, String tagPathStr, Tag tag) {
       new OkCancelDialog<>(dialogParentComp_, new RemoveTagFromImagesConfirmDialog(photos.size(), tagPathStr)).show(photos)
-      .ifPresent(_ -> System.out.println("remove %s from all: %s".formatted(tag, photos)));
-//      .ifPresent(blobsToDelete -> blobsToDelete.stream().flatMap(List::stream).forEach(blobCtrl_::deleteBlob));
-
+      .ifPresent(_ -> blobCtrl_.removeTag(photos, tag));
     }
 
   }

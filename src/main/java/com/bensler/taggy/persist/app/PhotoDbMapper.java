@@ -8,7 +8,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -120,10 +119,10 @@ public class PhotoDbMapper extends DbMapper<Photo> {
     }
   }
 
-  public void setTags(EntityReference<Photo> photoRef, Set<Tag> tags) {
+  public void setTags(EntityReference<Photo> photoRef, Set<EntityReference<Tag>> tagRefs) {
     final EntityToStore persistedEntity = dbSetup_.createPersistedEntity(E_PHOTO, photoRef.getId());
 
-    addRelationshipsFrom(persistedEntity, R_TAG_IMAGE, EntityReference.createCollection(tags, new HashSet<>()));
+    addRelationshipsFrom(persistedEntity, R_TAG_IMAGE, tagRefs);
     persist(persistedEntity, Scope.RELATIONSHIPS);
   }
 
